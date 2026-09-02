@@ -1,0 +1,43 @@
+# sing-box-core
+
+Reproducible builds of upstream [SagerNet/sing-box](https://github.com/SagerNet/sing-box)
+for LatticeNet nodes. The only difference from the stock release is the build
+tag set: the stock binaries omit `with_v2ray_api`, and the Lattice usage
+collector reads per-inbound and per-user counters from that API. No source is
+patched; every release names the upstream tag it was built from.
+
+Releases are prereleases. A node installs one only through a Lattice task or
+plan that pins the asset's sha256; the release page is a transport, not a trust
+anchor.
+
+## Recipe
+
+```
+git archive --format=tar --prefix=src/ <upstream tag> | tar xf -
+cd src
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOFLAGS=-mod=mod \
+go build -trimpath \
+  -tags "with_gvisor,with_quic,with_dhcp,with_wireguard,with_utls,with_acme,with_clash_api,with_tailscale,with_ccm,with_ocm,with_naive_outbound,badlinkname,tfogo_checklinkname0,with_purego,with_v2ray_api" \
+  -ldflags "-X 'github.com/sagernet/sing-box/constant.Version=<version>' -s -w -buildid=" \
+  -o sing-box ./cmd/sing-box
+```
+
+The tag set is the one the fleet has run in production since July 2026 on the
+control-plane host (upstream default tags minus `with_cloudflared` and
+`with_usbip`, plus `with_naive_outbound`, `with_purego` and `with_v2ray_api`).
+Go 1.25 is required: sing-box's `badtls` package links into `crypto/tls`
+internals that moved in Go 1.26.
+
+Two independent builds must produce the same sha256 before a release is cut;
+the release notes record the upstream commit, the Go version, the digest and
+the size.
+
+## Layout
+
+Each release carries `sing-box-<version>-linux-amd64.tar.gz` containing
+`sing-box-<version>-linux-amd64/sing-box` and `LICENSE`, the same layout the
+upstream release uses, plus `SHA256SUMS`.
+
+## License
+
+sing-box is GPL-3.0-or-later; the upstream LICENSE ships inside every tarball.
