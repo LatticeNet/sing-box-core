@@ -12,6 +12,26 @@ anchor.
 
 ## Recipe
 
+From 1.14 on, `build.sh` builds a release. It reads the tags, linker flags and
+Go version from the upstream tree and adds one tag:
+
+```
+./build.sh 1.14.7 stock out                     # upstream's own linux-amd64 asset
+./build.sh 1.14.7 1.14.7-lattice.alpha.3 out    # the same plus with_v2ray_api
+```
+
+A release is cut only when both hold:
+
+- the `stock` build has the sha256 of the binary in upstream's
+  `sing-box-<version>-linux-amd64.tar.gz`, so the recipe is upstream's;
+- two independent machines produce the same sha256 for the Lattice build.
+
+The release notes record the upstream commit, the Go version, the digest and
+the size. `alpha.N` in the version is the revision of this recipe, not of
+sing-box: `alpha.3` is `build.sh`.
+
+### 1.13 releases (`alpha.2`)
+
 ```
 git archive --format=tar --prefix=src/ <upstream tag> | tar xf -
 cd src
@@ -22,21 +42,21 @@ go build -trimpath \
   -o sing-box ./cmd/sing-box
 ```
 
-The tag set is the one the fleet has run in production since July 2026 on the
-control-plane host (upstream default tags minus `with_cloudflared` and
-`with_usbip`, plus `with_naive_outbound`, `with_purego` and `with_v2ray_api`).
-Go 1.25 is required: sing-box's `badtls` package links into `crypto/tls`
+That set is upstream's default minus `with_cloudflared` and `with_usbip`, plus
+`with_naive_outbound`, `with_purego` and `with_v2ray_api`. These releases need
+Go 1.25: the `badtls` package in sing-box 1.13 links into `crypto/tls`
 internals that moved in Go 1.26.
 
-Two independent builds must produce the same sha256 before a release is cut;
-the release notes record the upstream commit, the Go version, the digest and
-the size.
+## Updating a node
+
+Do not run `sb update core` on a node with the stats API on. It downloads the
+stock release, which refuses a config that has `experimental.v2ray_api`.
 
 ## Layout
 
 Each release carries `sing-box-<version>-linux-amd64.tar.gz` containing
 `sing-box-<version>-linux-amd64/sing-box` and `LICENSE`, the same layout the
-upstream release uses, plus `SHA256SUMS`.
+upstream release uses, plus the bare binary as `.bin` and `SHA256SUMS`.
 
 ## License
 
