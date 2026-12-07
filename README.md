@@ -6,9 +6,10 @@ tag set: the stock binaries omit `with_v2ray_api`, and the Lattice usage
 collector reads per-inbound and per-user counters from that API. No source is
 patched; every release names the upstream tag it was built from.
 
-Releases are prereleases. A node installs one only through a Lattice task or
-plan that pins the asset's sha256; the release page is a transport, not a trust
-anchor.
+Releases are prereleases. A Lattice task or plan that installs one pins the
+asset's sha256, so there the release page is a transport and not a trust anchor.
+An operator who runs `sb update core` trusts this page: its `SHA256SUMS` comes
+from here too, over verified TLS.
 
 ## Recipe
 
@@ -49,8 +50,11 @@ internals that moved in Go 1.26.
 
 ## Updating a node
 
-Do not run `sb update core` on a node with the stats API on. It downloads the
-stock release, which refuses a config that has `experimental.v2ray_api`.
+On a node managed by the `sb` script (lr00rl/sing-box v1.24.3-alpha.7.2 or
+alpha.10 and later), `sb update core` installs the newest release here, after
+comparing it with `SHA256SUMS` and checking the node's config with it. An older
+`sb` downloads the stock release, which refuses a config that has
+`experimental.v2ray_api` and takes the node down.
 
 ## Layout
 
